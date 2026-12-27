@@ -1,0 +1,59 @@
+name: Update SuiteCloud CLI
+
+on:
+  schedule:
+    # Run daily at 09:00 UTC
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v16
+
+      - name: Check for updates and update flake
+        id: update
+        run: |
+          nix shell \
+            nixpkgs#curl \
+            nixpkgs#jq \
+            nixpkgs#nodejs_24 \
+            nixpkgs#prefetch-npm-deps \
+            -c ./scripts/update.sh
+
+      - name: Verify build and CLI version
+        if: steps.update.outputs.updated == 'true'
+        run: |
+          nix build --print-out-paths
+          BUILT_VERSION=$(./result/bin/suitecloud --version)
+          echo "Built suitecloud version: ${BUILT_VERSION}"
+          test "$BUILT_VERSION" = "${{ steps.update.outputs.new_version }}"
+          rm -f result
+
+      - name: Create Pull Request
+        if: steps.update.outputs.updated == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "Update to ${{ steps.update.outputs.new_version }}"
+          branch: "update/suitecloud-cli-${{ steps.update.outputs.new_version }}"
+          delete-branch: true
+          title: "Update @oracle/suitecloud-cli to ${{ steps.update.outputs.new_version }}"
+          body: |
+            Automated update for `@oracle/suitecloud-cli`.
+
+            - **CLI version:** `${{ steps.update.outputs.old_version }}` → `${{ steps.update.outputs.new_version }}`
+            - **SDK JAR:** `${{ steps.update.outputs.sdk_filename }}`
+            - **Verification:** `nix build` succeeded and `suitecloud --version` returned `${{ steps.update.outputs.new_version }}`.
+
+            Before merging, check for any upstream Node.js/JDK requirement changes or breaking CLI changes in the release notes:
+            - https://www.npmjs.com/package/@oracle/suitecloud-cli?activeTab=versions
+            - https://github.com/oracle/netsuite-suitecloud-sdk/releases
