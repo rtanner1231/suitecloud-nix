@@ -23,29 +23,39 @@
 
         suitecloud-cli = pkgs.buildNpmPackage rec {
           pname = "@oracle/suitecloud-cli";
-          version = "3.1.4";
+          version = "4.1.0";
+
+          nodejs = pkgs.nodejs_24;
 
           src = pkgs.fetchurl {
             url = "https://registry.npmjs.org/@oracle/suitecloud-cli/-/suitecloud-cli-${version}.tgz";
-            sha256 = "sha256-EfW2xvZcgDQCviQY8M+qitdICPZoOZdLLGL8ed7Yy4M=";
+            sha256 = "sha256-CU48+lAwbdSNgq8AkybwuIMtQdLaSn/s0QRK0vvjQLs=";
           };
 
-          npmDepsHash = "sha256-SwfO/OncbRf5FFIrXW+BGKDIsw3YSzPATQvN7jIf5JQ=";
+          npmDepsHash = "sha256-lNgfkN2qUrcyRaMx0CGrnK7WV/hx8QmQBSb76oUIV5E=";
 
           makeCacheWritable = true;
           npmFlags = [ "--ignore-scripts" ];
 
           # The postinstall script, which downloads the JAR, is incompatible with Nix.
-          # We patch it out of package.json and place the JAR file manually.
+          # @oracle/suitecloud-sdk-core is a private bundled dependency inside the tarball;
+          # save it before `npm ci` wipes node_modules and restore it in postInstall.
           postPatch = ''
+            mv node_modules/@oracle/suitecloud-sdk-core ../suitecloud-sdk-core-bundled
+
             cp ${./package-lock.json} ./package-lock.json
 
-            sed -i.bak '/,$/{ N;
-            /"postinstall": "node postinstall.js"/s/,\n.*//; }' ./package.json
+            ${pkgs.jq}/bin/jq 'del(.scripts.postinstall, .dependencies["@oracle/suitecloud-sdk-core"], .bundleDependencies)' package.json > package.json.tmp
+            mv package.json.tmp package.json
+          '';
+
+          postInstall = ''
+            mkdir -p $out/lib/node_modules/@oracle/suitecloud-cli/node_modules/@oracle
+            cp -r ../suitecloud-sdk-core-bundled $out/lib/node_modules/@oracle/suitecloud-cli/node_modules/@oracle/suitecloud-sdk-core
           '';
 
           nativeBuildInputs = [
-            pkgs.nodejs_22
+            pkgs.nodejs_24
             pkgs.openjdk
             pkgs.jq
           ];
@@ -62,12 +72,12 @@
         };
 
         # Fetch the SuiteCloud CLI JAR file
-        sdfFileName = "cli-2025.2.1.jar";
-        basePath = "https://system.netsuite.com/download/suitecloud-sdk/25.2";
+        sdfFileName = "cli-2026.2.0.jar";
+        basePath = "https://system.netsuite.com/download/suitecloud-sdk/26.2";
 
         suiteCloudCliJar = pkgs.fetchurl {
           url = "${basePath}/${sdfFileName}";
-          sha256 = "1jn5y5f5kpsac2pa09z5d0kwf22fywbfq26jw2pa4v1kz7cq1yq8";
+          sha256 = "1h2bk6hf7gh9dmvgsnzsy14wpdfi18d549a4jxv6rxnjzwy3dxjz";
         };
 
       in
