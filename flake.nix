@@ -23,16 +23,16 @@
 
         suitecloud-cli = pkgs.buildNpmPackage rec {
           pname = "@oracle/suitecloud-cli";
-          version = "4.1.0";
+          version = "4.1.1";
 
           nodejs = pkgs.nodejs_24;
 
           src = pkgs.fetchurl {
             url = "https://registry.npmjs.org/@oracle/suitecloud-cli/-/suitecloud-cli-${version}.tgz";
-            sha256 = "sha256-CU48+lAwbdSNgq8AkybwuIMtQdLaSn/s0QRK0vvjQLs=";
+            sha256 = "sha256-aEwA5lbukLbo3u3NMr6hB7hq7XXC+HyJs3ihVa+7D3s=";
           };
 
-          npmDepsHash = "sha256-lNgfkN2qUrcyRaMx0CGrnK7WV/hx8QmQBSb76oUIV5E=";
+          npmDepsHash = "sha256-YT+qVpGQsUGiZg5SZn4NjzR7a6o1Gj+YtZgCB+Y1Yec=";
 
           makeCacheWritable = true;
           npmFlags = [ "--ignore-scripts" ];
@@ -77,7 +77,7 @@
 
         suiteCloudCliJar = pkgs.fetchurl {
           url = "${basePath}/${sdfFileName}";
-          sha256 = "1h2bk6hf7gh9dmvgsnzsy14wpdfi18d549a4jxv6rxnjzwy3dxjz";
+          sha256 = "sha256-X/Y2PP/S9mx2l0QlUhoK0bXLSfD6W/12bQm+46CZS8A=";
         };
 
       in
